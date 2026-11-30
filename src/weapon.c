@@ -17,12 +17,14 @@ weapon_t weapon_init_base(void)
 		.damage	   = 10.0f,
 		.fire_last = -1.0,
 
-        .ammo         = CHEATED_VALUE(CHEAT_AMMO, 6),
+		.shot_size = 8,
+        
+		.ammo         = CHEATED_VALUE(CHEAT_AMMO, 6),
 		.max_ammo	  = 6,
 		.reload_time  = 1.25f,
 		.reload_until = 0.0,
 		.reloading	  = 0,
-
+		
 		.shots_fired	= 0,
 		.last_shot_time = -1.0,
 	};
@@ -55,17 +57,22 @@ void weapon_fire(entity_t* ent, map_room_t* room, Vector2 dir)
 	entity_t projectile = {
 		.hp	 = 1,
 		.pos = ent->pos,
-        .spawn_pos = ent->pos,
+        .spawn_pos = Vector2Add(ent->pos, Vector2Scale(dir, ent->radius_visible * 1.5f)),
 		.vel = Vector2Scale(dir, w->speed),
 		.type = E_PROJECTILE,
 		.name = "projectile",
 
-        .projectileDamage = 10,
+        .projectileDamage = ent->weapon.damage,
 
-        .radius_visible     = 8,
-        .radius_damage_deal = 8,
-        .radius_damage_take = 8,
+        .radius_visible     = (int)ent->weapon.shot_size,
+        .radius_damage_deal = (int)ent->weapon.shot_size,
+        .radius_damage_take = (int)ent->weapon.shot_size
 	};
+
+	if(ent->type == E_BOSS)  {
+		projectile.type = E_MONSTER;
+		projectile.hp = 30;
+	}
 
 	if (!map_add_entity(&projectile, room))
 	{

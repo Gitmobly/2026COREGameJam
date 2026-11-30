@@ -20,7 +20,7 @@ void game_next_room(app_state_t* app)
 	player.vel		= (Vector2){0};
 
 	game->room_number++;
-	entity_t *spawned_player = map_generate_room(room, &player, game->room_number);
+	entity_t *spawned_player = map_generate_room(room, &player, game, game->room_number);
 
 	level->entity_player	   = spawned_player;
     level->entity_controlled   = level->entity_player;

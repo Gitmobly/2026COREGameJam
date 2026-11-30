@@ -3,15 +3,17 @@
 #include "utils.h"
 #include "arena.h"
 #include "weapon.h"
+#include "loot.h"
 #include <raylib.h>
 
-typedef enum {
-    CSQ_RANDOM, 
+typedef enum
+{
+	CSQ_RANDOM,
 
-    CSQ_TURRET,
-    CSQ_BERSERK,
+	CSQ_TURRET,
+	CSQ_BERSERK,
 
-    CSQ_COUNT,
+	CSQ_COUNT,
 } Consequence;
 
 #define CSQ_FIRST CSQ_TURRET
@@ -25,13 +27,16 @@ typedef enum
 	E_UNKNOWN,
 
 	E_MONSTER,
-    E_SNIPER,
-    E_TURRET,
+	E_SNIPER,
+	E_BOSS,
+	E_TURRET,
+
+	E_FLOORLOOT,
 
 	E_PROJECTILE,
 
 	E_PLAYER,
-    E_SOUL,
+	E_SOUL,
 } entity_type_t;
 
 #define MONSTER_HIT_FLASH_TIME 0.12f
@@ -46,35 +51,37 @@ typedef struct entity_t
 	entity_type_t type;
 	weapon_t	  weapon;
 
-    f32           radius_visible;       // colliding with walls and rendering
-    f32           radius_damage_take;   // taking damage
-    f32           radius_damage_deal;   // dealing damage
+	f32 radius_visible;		// colliding with walls and rendering
+	f32 radius_damage_take; // taking damage
+	f32 radius_damage_deal; // dealing damage
 
-    Vector2 playerLastDirection;
+	Vector2 playerLastDirection;
 
-    b32 isEnemyProjectile;
-    s32           projectileDamage;
+	b32 isEnemyProjectile;
+	s32 projectileDamage;
 
 	Vector2 knockback;
-    float   knockbackDragMultiplier;
+	float	knockbackDragMultiplier;
 	f32		hit_stun_remaining;
 	f32		hit_flash_remaining;
-    f32     invulnerability_remaining;
-    f32     reload_remaining;
-    f32     dodge_cooldown;
-    f32     berserk_remaining;
+	f32		invulnerability_remaining;
+	f32		reload_remaining;
+	f32		dodge_cooldown;
+	f32		berserk_remaining;
 
-    b32     sniper_charging;
-    s32     sniper_shotsFired;
-    f32     sniper_shotDelay;
+	b32 sniper_charging;
+	s32 sniper_shotsFired;
+	f32 sniper_shotDelay;
 
-    Consequence fixedConsequence;
+	Consequence fixedConsequence;
 
-    b32 justHitWall;
+	loot_t loot;
 
-    Vector2 spawn_pos;
+	b32 justHitWall;
+
+	Vector2 spawn_pos;
 } entity_t;
 
 entity_t* entity_player_init(arena_t* arena);
 void	  entity_interactions(app_state_t* app);
-b32       entity_isEnemy(entity_t *e);
+b32		  entity_isEnemy(entity_t* e);

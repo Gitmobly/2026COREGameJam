@@ -4,6 +4,8 @@
 #include "loot.h"
 #include "fx.h"
 
+struct game_state_t;
+
 #define MAP_ENTITY_MAX		 128
 #define MAP_WORLD_SIZE		 16
 #define MAP_LOOT_MAX		 8
@@ -15,6 +17,7 @@ typedef struct map_room_t
 	u32		 entity_count;
 
 	loot_t loot[MAP_LOOT_MAX];
+	loot_t loot_picked;
 	u32	   loot_count;
 
 	b32			exit_open;
@@ -39,4 +42,4 @@ typedef struct
 } map_world_t;
 
 entity_t	 *map_add_entity(entity_t* entity, map_room_t* room);
-entity_t     *map_generate_room(map_room_t* room, entity_t* player, u32 depth);
+entity_t     *map_generate_room(map_room_t* room, entity_t* player, struct game_state_t* game, u32 depth);

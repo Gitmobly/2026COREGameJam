@@ -22,6 +22,8 @@ typedef struct game_state_t
 {
 	level_state_t current_level;
 
+    loot_t loot_picked;
+
 	f32 wall_shake_remaining;
 	f32 hit_shake_remaining;
 	b32 player_hitting_wall;

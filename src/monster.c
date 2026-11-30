@@ -39,6 +39,40 @@ entity_t entity_init_sniper(void) {
 	};
 }
 
+entity_t entity_init_boss(void) {
+    // todo: dial these in so its not cheese
+    weapon_t weap = weapon_init_base();
+    weap.ammo = 1;
+    weap.fire_rate = 9.0;
+    weap.shot_size = 16;
+
+    return (entity_t){
+		.hp	   = CHEATED_VALUE(320, CHEAT_MONSTER_HEALTH),
+		.speed = 60.0f,
+		.name  = "The Boss",
+		.type  = E_BOSS,
+        .weapon = weap,
+		.pos   = {320.0f, 320.0f},
+
+        .radius_visible     = 32,
+        .radius_damage_take = 32,
+        .radius_damage_deal = 28,
+	};
+}
+
+entity_t entity_init_floorloot(void) {
+	return (entity_t){
+		.hp	   = 1,
+		.speed = 0.0f,
+		.name  = "jeb_",
+		.type  = E_FLOORLOOT,
+		.pos   = {320.0f, 320.0f},
+
+        .radius_visible     = 16,
+        .radius_damage_take = 20,
+        .radius_damage_deal = 0,
+	};
+}
 
 bool endangered_by_projectile(entity_t *proj, entity_t *entity) {
     Vector2 dir_actual = Vector2Normalize(proj->vel);
@@ -69,6 +103,7 @@ void entity_sniper_interact(entity_t* sniper, entity_t* other, app_state_t* app,
 	map_room_t*	   room	 = level->active_room;
 
     if (sniper->hit_stun_remaining <= 0 && sniper->sniper_charging && sniper->sniper_shotsFired < 3 && sniper->sniper_shotDelay <= 0) {
+        // todo: this should use the weapon methods i think
         sniper->sniper_shotsFired += 1;
 
         entity_t projectile = {
@@ -309,4 +344,23 @@ void entity_monster_interact(entity_t* mon, entity_t* other, app_state_t* app, f
 
         break;
     }
+}
+
+// should def move stuff in this file into helper methods
+void entity_boss_interact(entity_t* mon, entity_t* other, app_state_t* app, f32 dt) {
+    (void) dt;
+    if(other->type != E_PLAYER) return;
+
+    f32 goal_distance = 200.0f;
+
+    Vector2 aim = Vector2Normalize(Vector2Subtract(mon->pos, other->pos));
+    Vector2 goal = Vector2Add(Vector2Scale(aim, goal_distance), other->pos);
+    
+    Vector2 delta_goal = Vector2Normalize(Vector2Subtract(goal, mon->pos));
+    Vector2 vel_final = Vector2Scale(delta_goal, mon->speed * dt);
+
+    mon->vel = vel_final;
+
+    weapon_fire(mon, app->game_state->current_level.active_room, Vector2Subtract(other->pos, mon->pos));
+    weapon_update(&mon->weapon);
 }

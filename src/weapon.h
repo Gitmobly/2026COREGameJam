@@ -13,6 +13,11 @@ typedef struct
 	f32 speed;
 	f64 fire_last;
 
+	f32 crit_rate;
+	f32 crit_damage;
+
+	f32 shot_size;
+
 	u32 ammo;
 	u32 max_ammo;
 
