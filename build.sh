@@ -5,7 +5,7 @@ if [ -d "./build" ]; then
 fi
 mkdir ./build
 
-CFLAGS="-Wall -Wextra -Wpedantic -Werror -g src/*.c -o build/game"
+CFLAGS="-Wall -Wextra -Wpedantic -Werror -fno-common -g src/*.c -o build/game"
 
 if [[ $OSTYPE == darwin* ]]; then
     # todo: static?

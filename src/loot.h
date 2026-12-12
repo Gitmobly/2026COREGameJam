@@ -18,8 +18,8 @@ typedef enum
 	LT_PROP_END
 } loot_prop_t;
 
-char* loot_prop_weapon_names[LT_PROP_END];
-char* loot_rarity_names[4];
+extern char* loot_prop_weapon_names[LT_PROP_END];
+extern char* loot_rarity_names[4];
 
 typedef struct
 {
