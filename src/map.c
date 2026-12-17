@@ -2,6 +2,7 @@
 #include "entity.h"
 #include "monster.h"
 #include "graphics.h"
+#include "game.h"
 #include <string.h>
 #include <raymath.h>
 
@@ -28,14 +29,12 @@ entity_t *map_add_entity(entity_t* entity, map_room_t* room)
 	return slot;
 }
 
-entity_t *map_generate_room(map_room_t* room, entity_t* player, u32 depth)
+entity_t *map_generate_room(map_room_t* room, entity_t* player, game_state_t* game, u32 depth)
 {
 	memset(room, 0, sizeof(*room));
 
+	
     entity_t *spawned_player = map_add_entity(player, room);
-
-	// room->entities[0]  = *player;
-	// room->entity_count = 1;
 
 	room->exit_side = GetRandomValue(1, 4);
 	u32 monster_count = depth < 12 ? depth : 12;
@@ -62,6 +61,10 @@ entity_t *map_generate_room(map_room_t* room, entity_t* player, u32 depth)
                 monster = entity_init_sniper();
             }
         }
+
+		if(game->loot_picked.rarity > 1 && i == 1) {
+			monster = entity_init_boss();
+		}
 
 
 		for (u32 attempt = 0; attempt < 64; attempt++)

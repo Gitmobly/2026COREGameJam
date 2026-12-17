@@ -44,7 +44,7 @@ int main(void)
 	player->weapon	 = weapon_init_base();
 
 	game_state->room_number = 1;
-	entity_t *spawned_player = map_generate_room(room, player, game_state->room_number);
+	entity_t *spawned_player = map_generate_room(room, player, game_state, game_state->room_number);
 
 	game_state->current_level.active_room	= room;
 	game_state->current_level.entity_player = spawned_player;

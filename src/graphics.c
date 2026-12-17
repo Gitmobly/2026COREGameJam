@@ -3,32 +3,54 @@
 #include "map.h"
 #include "main.h"
 #include "game.h"
+#include "loot.h"
 #include <raylib.h>
 #include <raymath.h>
 #include <math.h>
+#include <stdio.h>
 
 #include "graphics.h"
 
 Color get_color(entity_t* entity)
 {
-    switch (entity->type) {
-    default:            return GRAY;
+	switch (entity->type)
+	{
+		default:
+			return GRAY;
 
-    case E_MONSTER:     {
-                            f32 hp = (float)entity->hp;
-                            f32 max_hp = 50;
+		case E_MONSTER:
+		{
+			f32 hp	   = (float)entity->hp;
+			f32 max_hp = 50;
 
-                            Color color_full = RED;
-                            Color color_dead = { 120, 90, 90, 255 };
+			Color color_full = RED;
+			Color color_dead = {120, 90, 90, 255};
 
-                            return ColorLerp(color_dead, color_full, hp / max_hp);
-                        }
-    case E_SNIPER:      return (Color){ 120, 20, 20, 255 };
-    case E_PLAYER:      return BLUE;
-    case E_SOUL:        return YELLOW;
-    case E_TURRET:      return DARKGRAY;
-    case E_PROJECTILE:  return entity->isEnemyProjectile ? RED : BLUE;
-    }
+			return ColorLerp(color_dead, color_full, hp / max_hp);
+		}
+		case E_BOSS:
+			return (Color){150, 30, 30, 255};
+		case E_SNIPER:
+			return (Color){120, 20, 20, 255};
+		case E_PLAYER:
+			return BLUE;
+		case E_SOUL:
+			return YELLOW;
+		case E_TURRET:
+			return DARKGRAY;
+		case E_FLOORLOOT:
+		{
+			Color tier_colors[] = {
+				GRAY,
+				{90, 190, 80, 255},
+				{50, 200, 200, 255},
+				{170, 50, 210, 255},
+			};
+			return tier_colors[entity->loot.rarity];
+		}
+		case E_PROJECTILE:
+			return entity->isEnemyProjectile ? RED : BLUE;
+	}
 }
 
 internal Camera2D get_game_camera(game_state_t* game)
@@ -79,7 +101,7 @@ internal void draw_crosshair(const weapon_t* weapon)
 	if (weapon->shots_fired > 0)
 	{
 		f32 t = (f32)((now - weapon->last_shot_time) / spin_duration);
-        t = Clamp(t, 0, 1);
+		t	  = Clamp(t, 0, 1);
 
 		f32 remaining = 1.0f - t;
 		f32 ease	  = 1.0f - remaining * remaining * remaining;
@@ -106,96 +128,45 @@ internal void draw_crosshair(const weapon_t* weapon)
 
 internal void draw_room_walls(const map_room_t* room)
 {
-	const f32 left		= (f32)BOUNDARY_WIDTH;
-	const f32 right		= (f32)(SCREEN_WD - BOUNDARY_WIDTH);
-	const f32 top		= (f32)BOUNDARY_WIDTH;
-	const f32 bottom	= (f32)(SCREEN_HT - BOUNDARY_WIDTH);
-	const f32 center_y	= SCREEN_HT * 0.5f;
-	const f32 center_x	= SCREEN_WD * 0.5f;
+	const f32 left	   = (f32)BOUNDARY_WIDTH;
+	const f32 right	   = (f32)(SCREEN_WD - BOUNDARY_WIDTH);
+	const f32 top	   = (f32)BOUNDARY_WIDTH;
+	const f32 bottom   = (f32)(SCREEN_HT - BOUNDARY_WIDTH);
+	const f32 center_y = SCREEN_HT * 0.5f;
+	// const f32 center_x	= SCREEN_WD * 0.5f;
 	const f32 gap		= MAP_EXIT_HALF_HEIGHT;
 	const f32 thickness = 4.0f;
 
+	DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
+	DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
+	DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
+	DrawLineEx(v2(right, top), v2(right, bottom), thickness, LIGHTGRAY);
+
 	if (!room->exit_open)
 	{
-		DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
-		DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-		DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
-		DrawLineEx(v2(right, top), v2(right, bottom), thickness, LIGHTGRAY);
 		return;
 	}
 
-	u32 x_break;
-	u32 y_break;
-	switch (room->exit_side) {
-		// Right exit
-		case 1:
-			DrawLineEx(v2(right, top), v2(right, center_y - gap), thickness, LIGHTGRAY);
-			DrawLineEx(v2(right, center_y + gap), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
-			x_break = right;
-			y_break = center_y - gap;
-			break;
-		// Left exit
-		case 2:
-			DrawLineEx(v2(left, top), v2(left, center_y - gap), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, center_y + gap), v2(left, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(right, top), v2(right, bottom), thickness, LIGHTGRAY);
-			x_break = left;
-			y_break = center_y - gap;
-			break;
-		// Top exit
-		case 3:
-			DrawLineEx(v2(left, top), v2(center_x - gap, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(center_x + gap, top), v2(right, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(right, top), v2(right, bottom), thickness, LIGHTGRAY);
-			x_break = center_x - gap;
-			y_break = top;
-			break;
-		// Bottom exit
-		case 4:
-			DrawLineEx(v2(left, bottom), v2(center_x - gap, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(center_x + gap, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(right, top), v2(right, bottom), thickness, LIGHTGRAY);
-			x_break = center_x - gap;
-			y_break = bottom;
-			break;
-		default:
-			DrawLineEx(v2(right, top), v2(right, center_y - gap), thickness, LIGHTGRAY);
-			DrawLineEx(v2(right, center_y + gap), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(right, top), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, bottom), v2(right, bottom), thickness, LIGHTGRAY);
-			DrawLineEx(v2(left, top), v2(left, bottom), thickness, LIGHTGRAY);
-			x_break = right;
-			y_break = center_y - gap;
-			break;
-	}
+	f32	  elapsed	  = 1.0f + (room->wall_break_time - (f32)GetTime()) / 0.4f;
+	Color break_color = {200 * elapsed, 200 * elapsed, 200 * elapsed, 255};
 
-	f32 elapsed = (f32)GetTime() - room->wall_break_time;
-	if (elapsed >= 0.0f && elapsed < 0.4f)
+	DrawLineEx(v2(right, center_y + gap), v2(right, center_y - gap), thickness, break_color);
+	DrawLineEx(v2(left, center_y + gap), v2(left, center_y - gap), thickness, break_color);
+}
+
+void draw_loot_details(Vector2 pos, f32 radius, entity_t* floorloot)
+{
+	Vector2 cursor = {pos.x - radius, pos.y + 2 * radius};
+
+	DrawText(loot_rarity_names[floorloot->loot.rarity], cursor.x, cursor.y, 16, WHITE);
+
+	for (u32 i = 0; i < floorloot->loot.rarity; i++)
 	{
-		f32 t = elapsed / 0.4f;
-		for (int i = 0; i < 12; i++)
-		{
-			if (room->exit_side > 2) {
-				f32 x = x_break + 5.0f + (f32)i * 8.0f;
-				x += ((i & 1) ? 1.0f : -1.0f) * elapsed * 35.0f;
-				f32 y = y_break + elapsed * (35.0f + (f32)(i % 4) * 12.0f);
-				DrawRectangleV(v2(x, y), v2(5, 5), Fade(LIGHTGRAY, 1.0f - t));
-			} else {
-				f32 x = x_break + elapsed * (35.0f + (f32)(i % 4) * 12.0f);
-				f32 y = y_break + 5.0f + (f32)i * 8.0f;
-				y += ((i & 1) ? 1.0f : -1.0f) * elapsed * 35.0f;
-				DrawRectangleV(v2(x, y), v2(5, 5), Fade(LIGHTGRAY, 1.0f - t));
-			}
-		}
+		cursor.y += 24;
+		char details[100] = "";
+		sprintf(details, "+%.0f%% %s", 100 * floorloot->loot.prop_vals[i],
+				loot_prop_weapon_names[floorloot->loot.prop_keys[i]]);
+		DrawText(details, cursor.x, cursor.y, 16, WHITE);
 	}
 }
 
@@ -208,17 +179,18 @@ void render(app_state_t* app)
 
 	DrawRectangle(BOUNDARY_WIDTH, BOUNDARY_WIDTH, GAME_WD, GAME_HT, BLACK);
 
-	b32 render_revolver = false;
-    b32 render_crosshair = true;
+	b32 render_revolver	 = false;
+	b32 render_crosshair = true;
 
 	switch (ui->current_ui->screen)
 	{
 		case GAME:
 			render_revolver = true;
 
-            if (app->game_state->soul_active) {
-                render_crosshair = false;
-            }
+			if (app->game_state->soul_active)
+			{
+				render_crosshair = false;
+			}
 
 			Camera2D camera = get_game_camera(app->game_state);
 
@@ -241,8 +213,10 @@ void render(app_state_t* app)
 			break;
 	}
 
-    if (!render_crosshair) {}
-    else if (!render_revolver)
+	if (!render_crosshair)
+	{
+	}
+	else if (!render_revolver)
 	{
 		Vector2 mouse = GetMousePosition();
 
@@ -271,6 +245,7 @@ void draw_combat_ui(ui_state_t* state)
 void draw_game(game_state_t* state)
 {
 	map_room_t* room = state->current_level.active_room;
+	entity_t*	boss = NULL;
 
 	DrawText(TextFormat("ROOM %u", state->room_number), BOUNDARY_WIDTH + 12, BOUNDARY_WIDTH + 12, 18, LIGHTGRAY);
 
@@ -295,51 +270,69 @@ void draw_game(game_state_t* state)
 		}
 
 		DrawCircleV(pos, radius, color);
+
+		if (ent->type == E_FLOORLOOT)
+		{
+			draw_loot_details(pos, radius, ent);
+		}
+
+		if (ent->type == E_BOSS)
+		{
+			boss = ent;
+		}
 	}
 
 	fx_draw(&room->fx, v2(BOUNDARY_WIDTH, BOUNDARY_WIDTH));
 
+	{
+		f32 player_health	   = (f32)state->current_level.entity_player->hp;
+		f32 player_maxHealth   = 100;
+		f32 player_health_lerp = Clamp(player_health / player_maxHealth, 0, 1);
 
-    {
-        f32 player_health = (f32)state->current_level.entity_player->hp;
-        f32 player_maxHealth = 100;
-        f32 player_health_lerp = Clamp(player_health / player_maxHealth, 0, 1);
+		f32	  player_health_grayLerp = state->soul_active ? 0.7f : 0.0f;
+		Color player_health_color	 = ColorLerp(BLUE, (Color){100, 100, 100, 255}, player_health_grayLerp);
 
+		DrawRectangle(0, (int)(SCREEN_HT - BOUNDARY_WIDTH * 0.6f), (int)(SCREEN_WD * player_health_lerp),
+					  (int)(BOUNDARY_WIDTH * 0.6f), player_health_color);
 
+		// TODO: this might get bugged if soul dies (overall run-ending sequence should be reworked)
 
-        f32 player_health_grayLerp = state->soul_active ? 0.7f : 0.0f;
-        Color player_health_color = ColorLerp(BLUE, (Color){ 100, 100, 100, 255 }, player_health_grayLerp);
+		// TODO: ideally the soul mode should somehow feel fragile, idk how to do it though (particles? shaking?)
+		if (state->soul_active)
+		{
+			f32 soul_health		 = (f32)state->current_level.entity_soul->hp;
+			f32 soul_maxHealth	 = 30;
+			f32 soul_health_lerp = Clamp(soul_health / soul_maxHealth, 0, 1);
 
+			Color gradientStart = YELLOW;
+			gradientStart.a		= 80;
 
-        DrawRectangle(0, (int)(SCREEN_HT - BOUNDARY_WIDTH * 0.6f), (int)(SCREEN_WD * player_health_lerp), (int)(BOUNDARY_WIDTH * 0.6f), player_health_color);
+			Color gradientEnd = YELLOW;
+			gradientEnd.a	  = 0;
 
+			DrawRectangle(0, 0, (int)(SCREEN_WD * soul_health_lerp), (int)(BOUNDARY_WIDTH * 0.6f), YELLOW);
 
-        // TODO: this might get bugged if soul dies (overall run-ending sequence should be reworked)
+			DrawRectangleGradientV(0, 0, SCREEN_WD, (int)(SCREEN_HT * 0.6f), gradientStart, gradientEnd);
+		}
+		else
+		{
+			Color gradientStart = BLUE;
+			gradientStart.a		= 0;
 
-        // TODO: ideally the soul mode should somehow feel fragile, idk how to do it though (particles? shaking?)
-        if (state->soul_active) {
-            f32 soul_health = (f32)state->current_level.entity_soul->hp;
-            f32 soul_maxHealth = 30;
-            f32 soul_health_lerp = Clamp(soul_health / soul_maxHealth, 0, 1);
+			Color gradientEnd = BLUE;
+			gradientEnd.a	  = 50;
 
-            Color gradientStart = YELLOW;
-            gradientStart.a = 80;
+			DrawRectangleGradientV(0, (int)(SCREEN_HT * 0.4f), SCREEN_WD, (int)(SCREEN_HT * 0.6f), gradientStart,
+								   gradientEnd);
+		}
+	}
 
-            Color gradientEnd = YELLOW;
-            gradientEnd.a = 0;
+	// probably not excellent that we haphazardly rely on draw order
 
-            DrawRectangle(0, 0, (int)(SCREEN_WD * soul_health_lerp), (int)(BOUNDARY_WIDTH * 0.6f), YELLOW);
-
-            DrawRectangleGradientV(0, 0, SCREEN_WD, (int)(SCREEN_HT * 0.6f), gradientStart, gradientEnd);
-        }
-        else {
-            Color gradientStart = BLUE;
-            gradientStart.a = 0;
-
-            Color gradientEnd = BLUE;
-            gradientEnd.a = 50;
-
-            DrawRectangleGradientV(0, (int)(SCREEN_HT * 0.4f), SCREEN_WD, (int)(SCREEN_HT * 0.6f), gradientStart, gradientEnd);
-        }
-    }
+	if (boss && !state->soul_active)
+	{
+		f32 boss_max_health = 320;
+		f32 amount			= Clamp(boss->hp / boss_max_health, 0, 1);
+		DrawRectangle(0, 0, (int)(SCREEN_WD * amount), (int)(BOUNDARY_WIDTH * 0.6f), get_color(boss));
+	}
 }

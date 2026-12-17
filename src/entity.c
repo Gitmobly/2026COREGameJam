@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdio.h>
 
 #include "entity.h"
 
@@ -10,6 +11,7 @@
 #include "main.h"
 #include "graphics.h"
 #include "ui.h"
+#include "loot.h"
 
 #include <raymath.h>
 
@@ -18,7 +20,7 @@ b32 entity_isEnemy(entity_t *e) {
     // kill them, and they dont count when opening the exit
     // (we might still want to make projectiles disappear
     // when hitting a turret though?)
-    return e->type == E_MONSTER || e->type == E_SNIPER;
+    return e->type == E_MONSTER || e->type == E_SNIPER || e->type == E_BOSS;
 }
 
 void entity_interactions(app_state_t* app)
@@ -101,20 +103,18 @@ void entity_interactions(app_state_t* app)
 
         if (ent->type == E_MONSTER) {
 			entity_monster_interact(ent, level->entity_controlled, app, dt);
-
-			if (app->ui_state->current_ui->screen != GAME)
-			{
-				return;
-			}
         }
 
         if (ent->type == E_SNIPER) {
 			entity_sniper_interact(ent, level->entity_controlled, app, dt);
+        }
 
-			if (app->ui_state->current_ui->screen != GAME)
-			{
-				return;
-			}
+        if (ent->type == E_BOSS) {
+            entity_boss_interact(ent, level->entity_controlled, app, dt);
+        }
+
+        if(entity_isEnemy(ent) && app->ui_state->current_ui->screen != GAME) {
+            return;
         }
 
         if (ent->type == E_SOUL) {
@@ -200,28 +200,23 @@ void entity_interactions(app_state_t* app)
 		{
 			f32 half_opening = MAP_EXIT_HALF_HEIGHT - radius;
 			f32 exit_y		 = GAME_HT * 0.5f;
-			f32 exit_x		 = GAME_WD * 0.5f;
-			b32 inside_exit;
-			switch (room->exit_side) {
-				case 1:
-					inside_exit	 = next.y >= exit_y - half_opening && next.y <= exit_y + half_opening && next.x > (GAME_WD - 1.5f * radius);
-					break;
-				case 2:
-					inside_exit	 = next.y >= exit_y - half_opening && next.y <= exit_y + half_opening && next.x < (1.5f * radius);
-					break;
-				case 3:
-					inside_exit	 = next.x >= exit_x - half_opening && next.x <= exit_x + half_opening && next.y < (1.5f * radius);
-					break;
-				case 4:
-					inside_exit	 = next.x >= exit_x - half_opening && next.x <= exit_x + half_opening && next.y > (GAME_HT - 1.5f * radius);
-					break;
-				default:
-					inside_exit	 = next.y >= exit_y - half_opening && next.y <= exit_y + half_opening && next.x > (GAME_WD - 1.5f * radius);
-					break;
+			s32 exit_pick	 = -1;
+
+			if (next.y >= exit_y - half_opening && next.y <= exit_y + half_opening)
+			{
+				if (next.x < 1.5f * radius)
+				{
+					exit_pick = 1;
+				}
+				if (next.x > GAME_WD - 1.5f * radius)
+				{
+					exit_pick = 2;
+				}
 			}
 
-			if (room->exit_open && inside_exit && !game->soul_active)
+			if (room->exit_open && exit_pick != -1 && !game->soul_active)
 			{
+				game->loot_picked = room->loot[exit_pick - 1];
 				game_next_room(app);
 				return;
 			}
@@ -410,6 +405,18 @@ void entity_interactions(app_state_t* app)
 		{
 			room->exit_open		  = true;
 			room->wall_break_time = (f32)GetTime();
+
+            // i notice there's no way to destroy an enemy, we just set hp = 0? idk if bad?
+			for (u32 left = 0; left < room->entity_count; left++)
+			{
+				if (room->entities[left].type == E_TURRET)
+				{
+					room->entities[left].hp = 0;
+				}
+			}
+
+            loot_apply_reward(level->entity_player, &game->loot_picked);
+			loot_make_rewards(level);
 
 			game->wall_shake_remaining = 0.15f;
 		}
